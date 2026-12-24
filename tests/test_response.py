@@ -156,3 +156,16 @@ cookie_response = Response(
 )
 
 assert cookie_response.cookies["session"] == "abc123"
+
+def test_response_cookies():
+    request = httpx.Request("GET", "https://example.com")
+
+    cookie_response = Response(
+        httpx.Response(
+            200,
+            request=request,
+            headers={"Set-Cookie": "session=abc123; Path=/"}
+        )
+    )
+
+    assert cookie_response.cookies["session"] == "abc123"

@@ -367,42 +367,6 @@ def test_async_actual_timeout():
             server.server_close()
 
     asyncio.run(run())
-<<<<<<< HEAD
-def test_stream_bytes():
-    import httpx
-    import xreq
-
-    def handler(request):
-        return httpx.Response(200, content=b"Hello Streaming")
-
-    transport = httpx.MockTransport(handler)
-
-    with xreq.Client(transport=transport) as client:
-        with client.stream("GET", "https://example.com") as response:
-            chunks = list(response.iter_bytes())
-
-    assert b"".join(chunks) == b"Hello Streaming"
-
-
-@pytest.mark.asyncio
-async def test_async_stream_bytes():
-    import httpx
-    import xreq
-
-    async def handler(request):
-        return httpx.Response(200, content=b"Hello Async Streaming")
-
-    transport = httpx.MockTransport(handler)
-
-    async with xreq.AsyncClient(transport=transport) as client:
-        async with client.stream("GET", "https://example.com") as response:
-            chunks = [
-                chunk
-                async for chunk in response.aiter_bytes()
-            ]
-
-    assert b"".join(chunks) == b"Hello Async Streaming"
-=======
 
 def test_sync_client_constructor_cookies():
     def cookie_handler(request):
@@ -441,4 +405,3 @@ def test_async_client_constructor_cookies():
         assert "session=async-token" in response.json()["cookie"]
 
     asyncio.run(run())
->>>>>>> 22ffae16bf631e457ad49c08f71ce20a71635d72b426d290b07807ff857a83fe
