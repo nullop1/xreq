@@ -1,34 +1,56 @@
-"""HTTP client implementation powered by HTTPX."""
+"""Synchronous XReq client and module-level convenience functions."""
 
 import httpx
 
-from .exceptions import RequestError
+from .exceptions import RequestError, Timeout, TooManyRedirects
 from .response import Response
+cookies=None
+
+def _wrap_error(exc):
+    if isinstance(exc, httpx.TimeoutException):
+        return Timeout(str(exc))
+    if isinstance(exc, httpx.TooManyRedirects):
+        return TooManyRedirects(str(exc))
+    return RequestError(str(exc))
 
 
 class Client:
-    """Reusable XReq client.
+    """Reusable synchronous client.
 
     Example:
-        client = Client(timeout=10)
-        response = client.get("https://example.com")
-        client.close()
+        with xreq.Client(timeout=10) as client:
+            response = client.get("https://example.com")
     """
 
-    def __init__(self, *, timeout=10.0, headers=None, follow_redirects=True):
+    def __init__(
+        self,
+        *,
+        timeout=10.0,
+        headers=None,
+        follow_redirects=True,
+        verify=True,
+        base_url=None,
+        transport=None,
+        params=None,
+        cookies=None,
+    ):
         self._client = httpx.Client(
             timeout=timeout,
             headers=headers,
             follow_redirects=follow_redirects,
+            verify=verify,
+            base_url=base_url or "",
+            cookies=cookies,
+            transport=transport,
+            params=params,
         )
 
     def request(self, method, url, **kwargs):
-        """Send an HTTP request and return an XReq Response."""
         try:
             result = self._client.request(method, url, **kwargs)
+            return Response(result)
         except httpx.HTTPError as exc:
-            raise RequestError(f"Request failed: {exc}") from exc
-        return Response(result)
+            raise _wrap_error(exc) from exc
 
     def get(self, url, **kwargs):
         return self.request("GET", url, **kwargs)
@@ -52,7 +74,6 @@ class Client:
         return self.request("OPTIONS", url, **kwargs)
 
     def close(self):
-        """Close the underlying connection pool."""
         self._client.close()
 
     def __enter__(self):
@@ -62,37 +83,37 @@ class Client:
         self.close()
 
 
-# Simple module-level API for quick one-off requests.
 _default_client = Client()
 
 
 def request(method, url, **kwargs):
+    """Send a request using XReq's shared default client."""
     return _default_client.request(method, url, **kwargs)
 
 
 def get(url, **kwargs):
-    return _default_client.get(url, **kwargs)
+    return request("GET", url, **kwargs)
 
 
 def post(url, **kwargs):
-    return _default_client.post(url, **kwargs)
+    return request("POST", url, **kwargs)
 
 
 def put(url, **kwargs):
-    return _default_client.put(url, **kwargs)
+    return request("PUT", url, **kwargs)
 
 
 def patch(url, **kwargs):
-    return _default_client.patch(url, **kwargs)
+    return request("PATCH", url, **kwargs)
 
 
 def delete(url, **kwargs):
-    return _default_client.delete(url, **kwargs)
+    return request("DELETE", url, **kwargs)
 
 
 def head(url, **kwargs):
-    return _default_client.head(url, **kwargs)
+    return request("HEAD", url, **kwargs)
 
 
 def options(url, **kwargs):
-    return _default_client.options(url, **kwargs)
+    return request("OPTIONS", url, **kwargs)

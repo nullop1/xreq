@@ -1,25 +1,26 @@
-"""Exceptions raised by XReq."""
+
+"""Exceptions exposed by XReq."""
 
 
 class XReqError(Exception):
-    """Base exception for XReq."""
+    """Base exception for all XReq errors."""
 
 
 class RequestError(XReqError):
-    """Raised when a request cannot be completed."""
+    """A network or request-related error."""
 
 
-class HTTPStatusError(XReqError):
-    """Raised when a response has an unsuccessful HTTP status.
+class Timeout(RequestError):
+    """The request timed out."""
 
-    Attributes:
-        status: HTTP status code.
-        url: Request URL.
-        response: The XReq Response object.
-    """
 
-    def __init__(self, message, *, status=None, url=None, response=None):
+class TooManyRedirects(RequestError):
+    """Too many redirects were encountered."""
+
+
+class HTTPStatusError(RequestError):
+    """An unsuccessful HTTP response."""
+
+    def __init__(self, message, response=None):
         super().__init__(message)
-        self.status = status
-        self.url = url
         self.response = response

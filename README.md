@@ -1,15 +1,19 @@
 # XReq
 
-A small, friendly HTTP client for Python, powered by [HTTPX](https://www.python-httpx.org/).
+A small, friendly HTTP client for Python, powered by [httpx](https://www.python-httpx.org/).
 
-> Early development: API may change before the first stable release.
+> XReq is an early development release (0.1.0). APIs may change before 1.0.
 
 ## Installation
 
-For local development:
+```bash
+pip install xreq
+```
+
+For development:
 
 ```bash
-python -m pip install -e .
+pip install -e ".[test]"
 ```
 
 ## Quick start
@@ -21,68 +25,72 @@ response = xreq.get("https://httpbin.org/get")
 
 print(response.status)
 print(response.ok)
-print(response.text)
+print(response.json())
 ```
 
-## JSON
-
-```python
-response = xreq.get("https://httpbin.org/json")
-data = response.json()
-
-print(data)
-```
-
-## Sending data
+## Send JSON
 
 ```python
 response = xreq.post(
     "https://httpbin.org/post",
-    json={"username": "Ducky"},
-    timeout=15,
+    json={"name": "Ducky"},
 )
-
-print(response.status)
+print(response.json())
 ```
 
 ## Reusable client
 
 ```python
+with xreq.Client(timeout=15, headers={"User-Agent": "MyApp/1.0"}) as client:
+    response = client.get("https://httpbin.org/get")
+    print(response.status)
+```
+
+A reusable client keeps connections alive between requests. Close it with `close()` or use a `with` block.
+
+## Async
+
+```python
+import asyncio
 import xreq
 
-with xreq.Client(timeout=10, headers={"User-Agent": "MyApp/1.0"}) as api:
-    response = api.get("https://httpbin.org/get")
-    print(response.json())
+async def main():
+    async with xreq.AsyncClient(timeout=10) as client:
+        response = await client.get("https://httpbin.org/get")
+        print(response.json())
+
+asyncio.run(main())
 ```
 
 ## Supported methods
 
-- `get`
-- `post`
-- `put`
-- `patch`
-- `delete`
-- `head`
-- `options`
+`get`, `post`, `put`, `patch`, `delete`, `head`, `options`
 
-All request keyword arguments supported by HTTPX can be passed through, including `params`, `headers`, `json`, `data`, `content`, `timeout`, and `follow_redirects` (where applicable).
+Both `Client` and `AsyncClient` support these methods.
 
-## Errors
+## Response
 
-Network and transport errors are wrapped as `xreq.RequestError`.
+- `response.status` / `response.status_code`
+- `response.ok`
+- `response.text`
+- `response.content`
+- `response.headers`
+- `response.url`
+- `response.json()`
+- `response.raise_for_status()`
 
-HTTP error statuses are not raised automatically. Call:
+## Exceptions
 
-```python
-response.raise_for_status()
-```
-
-This raises `xreq.HTTPStatusError` for unsuccessful HTTP statuses.
+- `XReqError`: base exception
+- `RequestError`: request/network error
+- `Timeout`: request timeout
+- `TooManyRedirects`: redirect limit exceeded
+- `HTTPStatusError`: raised by `raise_for_status()` for 4xx/5xx responses
 
 ## Development
 
 ```bash
-python -m pip install -e ".[dev]"
+python -m pip install -e ".[test]"
 pytest
 ```
 
