@@ -1,18 +1,14 @@
-"""Asynchronous XReq client powered by httpx.AsyncClient."""
+"""Asynchronous XReq client."""
+
+from contextlib import asynccontextmanager
 
 import httpx
 
 from .client import _wrap_error
 from .response import Response
-from contextlib import asynccontextmanager
 
 class AsyncClient:
-    """Reusable asynchronous client.
-
-    Example:
-        async with xreq.AsyncClient() as client:
-            response = await client.get("https://example.com")
-    """
+    """Reusable asynchronous HTTP client."""
 
     def __init__(
         self,
@@ -32,24 +28,26 @@ class AsyncClient:
             follow_redirects=follow_redirects,
             verify=verify,
             base_url=base_url or "",
-            cookies=cookies,
             transport=transport,
             params=params,
+            cookies=cookies,
         )
 
     async def request(self, method, url, **kwargs):
         try:
-            result = await self._client.request(method, url, **kwargs)
-            return Response(result)
+            response = await self._client.request(method, url, **kwargs)
+            return Response(response)
         except httpx.HTTPError as exc:
             raise _wrap_error(exc) from exc
+
     @asynccontextmanager
     async def stream(self, method, url, **kwargs):
         try:
-            async with self._client.stream(method, url, **kwargs) as result:
-                yield Response(result)
+            async with self._client.stream(method, url, **kwargs) as response:
+                yield Response(response)
         except httpx.HTTPError as exc:
             raise _wrap_error(exc) from exc
+
     async def get(self, url, **kwargs):
         return await self.request("GET", url, **kwargs)
 

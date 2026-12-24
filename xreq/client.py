@@ -1,7 +1,9 @@
-"""Synchronous XReq client and module-level convenience functions."""
+"""Synchronous XReq client."""
+
+from contextlib import contextmanager
 
 import httpx
-from contextlib import contextmanager
+
 from .exceptions import RequestError, Timeout, TooManyRedirects
 from .response import Response
 
@@ -12,15 +14,9 @@ def _wrap_error(exc):
         return TooManyRedirects(str(exc))
     return RequestError(str(exc))
 
-
 class Client:
-    """Reusable synchronous client.
+    """Reusable synchronous HTTP client."""
 
-    Example:
-        with xreq.Client(timeout=10) as client:
-            response = client.get("https://example.com")
-    """
-    
     def __init__(
         self,
         *,
@@ -39,24 +35,26 @@ class Client:
             follow_redirects=follow_redirects,
             verify=verify,
             base_url=base_url or "",
-            cookies=cookies,
             transport=transport,
             params=params,
+            cookies=cookies,
         )
 
     def request(self, method, url, **kwargs):
         try:
-            result = self._client.request(method, url, **kwargs)
-            return Response(result)
+            response = self._client.request(method, url, **kwargs)
+            return Response(response)
         except httpx.HTTPError as exc:
             raise _wrap_error(exc) from exc
+
     @contextmanager
     def stream(self, method, url, **kwargs):
         try:
-            with self._client.stream(method, url, **kwargs) as result:
-                yield Response(result)
+            with self._client.stream(method, url, **kwargs) as response:
+                yield Response(response)
         except httpx.HTTPError as exc:
             raise _wrap_error(exc) from exc
+
     def get(self, url, **kwargs):
         return self.request("GET", url, **kwargs)
 
@@ -87,38 +85,28 @@ class Client:
     def __exit__(self, exc_type, exc_value, traceback):
         self.close()
 
-
 _default_client = Client()
 
-
 def request(method, url, **kwargs):
-    """Send a request using XReq's shared default client."""
     return _default_client.request(method, url, **kwargs)
-
 
 def get(url, **kwargs):
     return request("GET", url, **kwargs)
 
-
 def post(url, **kwargs):
     return request("POST", url, **kwargs)
-
 
 def put(url, **kwargs):
     return request("PUT", url, **kwargs)
 
-
 def patch(url, **kwargs):
     return request("PATCH", url, **kwargs)
-
 
 def delete(url, **kwargs):
     return request("DELETE", url, **kwargs)
 
-
 def head(url, **kwargs):
     return request("HEAD", url, **kwargs)
-
 
 def options(url, **kwargs):
     return request("OPTIONS", url, **kwargs)
