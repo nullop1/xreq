@@ -5,7 +5,6 @@ import httpx
 from .client import _wrap_error
 from .response import Response
 
-cookies=None
 class AsyncClient:
     """Reusable asynchronous client.
 
@@ -24,6 +23,7 @@ class AsyncClient:
         base_url=None,
         transport=None,
         params=None,
+        cookies=None,
     ):
         self._client = httpx.AsyncClient(
             timeout=timeout,
