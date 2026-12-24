@@ -123,3 +123,36 @@ def test_response_links():
 
     assert response.links["next"]["url"] == "https://example.com/page/2"
     assert response.links["previous"]["url"] == "https://example.com/page/1"
+def test_response_status_categories_and_cookies():
+    import httpx
+    from xreq import Response
+
+    success = Response(httpx.Response(200))
+    redirect = Response(httpx.Response(302))
+    client_error = Response(httpx.Response(404))
+    server_error = Response(httpx.Response(500))
+
+    assert success.is_success is True
+    assert success.is_redirect is False
+    assert success.is_client_error is False
+    assert success.is_server_error is False
+
+    assert redirect.is_redirect is True
+
+    assert client_error.is_client_error is True
+    assert client_error.is_error is True
+
+    assert server_error.is_server_error is True
+    assert server_error.is_error is True
+
+request = httpx.Request("GET", "https://example.com")
+
+cookie_response = Response(
+    httpx.Response(
+        200,
+        request=request,
+        headers={"Set-Cookie": "session=abc123; Path=/"}
+    )
+)
+
+assert cookie_response.cookies["session"] == "abc123"

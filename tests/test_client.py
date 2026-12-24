@@ -367,3 +367,37 @@ def test_async_actual_timeout():
             server.server_close()
 
     asyncio.run(run())
+def test_stream_bytes():
+    import httpx
+    import xreq
+
+    def handler(request):
+        return httpx.Response(200, content=b"Hello Streaming")
+
+    transport = httpx.MockTransport(handler)
+
+    with xreq.Client(transport=transport) as client:
+        with client.stream("GET", "https://example.com") as response:
+            chunks = list(response.iter_bytes())
+
+    assert b"".join(chunks) == b"Hello Streaming"
+
+
+@pytest.mark.asyncio
+async def test_async_stream_bytes():
+    import httpx
+    import xreq
+
+    async def handler(request):
+        return httpx.Response(200, content=b"Hello Async Streaming")
+
+    transport = httpx.MockTransport(handler)
+
+    async with xreq.AsyncClient(transport=transport) as client:
+        async with client.stream("GET", "https://example.com") as response:
+            chunks = [
+                chunk
+                async for chunk in response.aiter_bytes()
+            ]
+
+    assert b"".join(chunks) == b"Hello Async Streaming"

@@ -1,10 +1,9 @@
 """Synchronous XReq client and module-level convenience functions."""
 
 import httpx
-
+from contextlib import contextmanager
 from .exceptions import RequestError, Timeout, TooManyRedirects
 from .response import Response
-cookies=None
 
 def _wrap_error(exc):
     if isinstance(exc, httpx.TimeoutException):
@@ -21,7 +20,7 @@ class Client:
         with xreq.Client(timeout=10) as client:
             response = client.get("https://example.com")
     """
-
+    
     def __init__(
         self,
         *,
@@ -51,7 +50,13 @@ class Client:
             return Response(result)
         except httpx.HTTPError as exc:
             raise _wrap_error(exc) from exc
-
+    @contextmanager
+    def stream(self, method, url, **kwargs):
+        try:
+            with self._client.stream(method, url, **kwargs) as result:
+                yield Response(result)
+        except httpx.HTTPError as exc:
+            raise _wrap_error(exc) from exc
     def get(self, url, **kwargs):
         return self.request("GET", url, **kwargs)
 

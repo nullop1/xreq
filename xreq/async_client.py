@@ -4,8 +4,8 @@ import httpx
 
 from .client import _wrap_error
 from .response import Response
+from contextlib import asynccontextmanager
 
-cookies=None
 class AsyncClient:
     """Reusable asynchronous client.
 
@@ -24,6 +24,7 @@ class AsyncClient:
         base_url=None,
         transport=None,
         params=None,
+        cookies=None,
     ):
         self._client = httpx.AsyncClient(
             timeout=timeout,
@@ -42,7 +43,13 @@ class AsyncClient:
             return Response(result)
         except httpx.HTTPError as exc:
             raise _wrap_error(exc) from exc
-
+    @asynccontextmanager
+    async def stream(self, method, url, **kwargs):
+        try:
+            async with self._client.stream(method, url, **kwargs) as result:
+                yield Response(result)
+        except httpx.HTTPError as exc:
+            raise _wrap_error(exc) from exc
     async def get(self, url, **kwargs):
         return await self.request("GET", url, **kwargs)
 

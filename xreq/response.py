@@ -62,9 +62,55 @@ class Response:
     @property
     def links(self):
         return self._response.links
+    @property
+    def is_success(self):
+        return self._response.is_success
+
+    @property
+    def is_redirect(self):
+        return self._response.is_redirect
+
+    @property
+    def is_client_error(self):
+        return self._response.is_client_error
+
+    @property
+    def is_server_error(self):
+        return self._response.is_server_error
+
+    @property
+    def cookies(self):
+        return self._response.cookies
     def json(self, **kwargs):
         return self._response.json(**kwargs)
+    # Synchronous streaming
 
+def iter_bytes(self, chunk_size=None):
+    return self._response.iter_bytes(chunk_size)
+
+def iter_text(self, chunk_size=None):
+    return self._response.iter_text(chunk_size)
+
+def iter_lines(self):
+    return self._response.iter_lines()
+
+def iter_raw(self, chunk_size=None):
+    return self._response.iter_raw(chunk_size)
+
+
+# Asynchronous streaming
+
+def aiter_bytes(self, chunk_size=None):
+    return self._response.aiter_bytes(chunk_size)
+
+def aiter_text(self, chunk_size=None):
+    return self._response.aiter_text(chunk_size)
+
+def aiter_lines(self):
+    return self._response.aiter_lines()
+
+def aiter_raw(self, chunk_size=None):
+    return self._response.aiter_raw(chunk_size)
     def raise_for_status(self):
         try:
             self._response.raise_for_status()
