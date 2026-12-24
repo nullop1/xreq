@@ -367,3 +367,41 @@ def test_async_actual_timeout():
             server.server_close()
 
     asyncio.run(run())
+
+def test_sync_client_constructor_cookies():
+    def cookie_handler(request):
+        return httpx.Response(
+            200,
+            json={"cookie": request.headers.get("cookie", "")},
+        )
+
+    transport = httpx.MockTransport(cookie_handler)
+
+    with Client(
+        cookies={"session": "sync-token"},
+        transport=transport,
+    ) as client:
+        response = client.get("https://example.com")
+
+    assert "session=sync-token" in response.json()["cookie"]
+
+
+def test_async_client_constructor_cookies():
+    async def run():
+        def cookie_handler(request):
+            return httpx.Response(
+                200,
+                json={"cookie": request.headers.get("cookie", "")},
+            )
+
+        transport = httpx.MockTransport(cookie_handler)
+
+        async with AsyncClient(
+            cookies={"session": "async-token"},
+            transport=transport,
+        ) as client:
+            response = await client.get("https://example.com")
+
+        assert "session=async-token" in response.json()["cookie"]
+
+    asyncio.run(run())
