@@ -4,7 +4,6 @@ import httpx
 
 from .exceptions import RequestError, Timeout, TooManyRedirects
 from .response import Response
-cookies=None
 
 def _wrap_error(exc):
     if isinstance(exc, httpx.TimeoutException):
