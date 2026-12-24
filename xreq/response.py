@@ -1,11 +1,18 @@
 """A small wrapper around httpx.Response."""
 
-from .exceptions import HTTPStatusError
 import httpx
 
+<<<<<<< HEAD
 
 class Response:
     """Simplified HTTP response with sync and async streaming support."""
+=======
+from .exceptions import HTTPStatusError
+
+
+class Response:
+    """Simplified HTTP response with access to useful HTTPX response data."""
+>>>>>>> 22ffae16bf631e457ad49c08f71ce20a71635d72b426d290b07807ff857a83fe
 
     def __init__(self, response):
         self._response = response
@@ -21,6 +28,10 @@ class Response:
     @property
     def ok(self):
         return self._response.is_success
+
+    @property
+    def is_error(self):
+        return self._response.is_error
 
     @property
     def text(self):
@@ -46,6 +57,7 @@ class Response:
     def elapsed(self):
         return self._response.elapsed
 
+<<<<<<< HEAD
     @property
     def is_error(self):
         return self._response.is_error
@@ -66,6 +78,8 @@ class Response:
     def is_server_error(self):
         return self._response.is_server_error
 
+=======
+>>>>>>> 22ffae16bf631e457ad49c08f71ce20a71635d72b426d290b07807ff857a83fe
     @property
     def reason_phrase(self):
         return self._response.reason_phrase
@@ -82,10 +96,13 @@ class Response:
     def links(self):
         return self._response.links
 
+<<<<<<< HEAD
     @property
     def cookies(self):
         return self._response.cookies
 
+=======
+>>>>>>> 22ffae16bf631e457ad49c08f71ce20a71635d72b426d290b07807ff857a83fe
     def json(self, **kwargs):
         return self._response.json(**kwargs)
 
@@ -96,6 +113,7 @@ class Response:
             raise HTTPStatusError(str(exc), response=self) from exc
         return self
 
+<<<<<<< HEAD
     # Synchronous streaming
 
     def iter_bytes(self, chunk_size=None):
@@ -130,5 +148,7 @@ class Response:
     async def aclose(self):
         await self._response.aclose()
 
+=======
+>>>>>>> 22ffae16bf631e457ad49c08f71ce20a71635d72b426d290b07807ff857a83fe
     def __repr__(self):
         return f"<XReq Response [{self.status}]>"

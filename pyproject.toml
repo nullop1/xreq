@@ -1,11 +1,15 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77.0.3", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "xreq-client"
 version = "0.1.1"
+<<<<<<< HEAD
 description = "A small, friendly HTTP client powered by httpx"
+=======
+description = "A small, friendly HTTP client for Python, powered by HTTPX"
+>>>>>>> 22ffae16bf631e457ad49c08f71ce20a71635d72b426d290b07807ff857a83fe
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
