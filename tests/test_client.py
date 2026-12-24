@@ -1,12 +1,19 @@
-import json
-import httpx
-import pytest
-from xreq import Timeout, TooManyRedirects
-from xreq import Client, RequestError
 import asyncio
-from xreq import AsyncClient
+import json
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
+
+import httpx
+import pytest
+
+from xreq import (
+    AsyncClient,
+    Client,
+    RequestError,
+    Timeout,
+    TooManyRedirects,
+)
+
 
 def handler(request):
     return httpx.Response(
@@ -57,35 +64,30 @@ def test_post_request():
             json={"created": True},
         )
 
-    client = Client()
-    client._client.close()
-    client._client = httpx.Client(
-        transport=httpx.MockTransport(post_handler)
-    )
+    transport = httpx.MockTransport(post_handler)
 
-    response = client.post(
-        "https://example.com/users",
-        json={"name": "Ducky"},
-    )
+    with Client(transport=transport) as client:
+        response = client.post(
+            "https://example.com/users",
+            json={"name": "Ducky"},
+        )
 
     assert response.status == 201
     assert response.json()["created"] is True
 
+
 def test_timeout_is_converted_to_xreq_timeout():
     def timeout_handler(request):
-        raise httpx.ReadTimeout("Request timed out", request=request)
+        raise httpx.ReadTimeout(
+            "Request timed out",
+            request=request,
+        )
 
-    client = Client()
-    client._client.close()
-    client._client = httpx.Client(
-        transport=httpx.MockTransport(timeout_handler)
-    )
+    transport = httpx.MockTransport(timeout_handler)
 
-    try:
+    with Client(transport=transport) as client:
         with pytest.raises(Timeout):
             client.get("https://example.com")
-    finally:
-        client.close()
 
 
 def test_too_many_redirects_is_converted():
@@ -95,20 +97,15 @@ def test_too_many_redirects_is_converted():
             request=request,
         )
 
-    client = Client()
-    client._client.close()
-    client._client = httpx.Client(
-        transport=httpx.MockTransport(redirect_handler)
-    )
+    transport = httpx.MockTransport(redirect_handler)
 
-    try:
+    with Client(transport=transport) as client:
         with pytest.raises(TooManyRedirects):
             client.get("https://example.com")
-    finally:
-        client.close()
+
 
 def test_request_parameters():
-    def handler(request):
+    def request_handler(request):
         return httpx.Response(
             200,
             json={
@@ -119,13 +116,11 @@ def test_request_parameters():
             },
         )
 
-    client = Client()
-    client._client.close()
-    client._client = httpx.Client(
-        transport=httpx.MockTransport(handler)
-    )
-    client._client.cookies.set("session", "abc123")
-    try:
+    transport = httpx.MockTransport(request_handler)
+
+    with Client(transport=transport) as client:
+        client._client.cookies.set("session", "abc123")
+
         response = client.get(
             "https://example.com/search",
             params={"q": "python"},
@@ -139,17 +134,16 @@ def test_request_parameters():
         assert result["user_agent"] == "XReq/0.1"
         assert "session=abc123" in result["cookie"]
         assert result["body"] == {"name": "Ducky"}
-    
-    finally:
-        client.close()
+
+
 def test_base_url():
-    def handler(request):
+    def request_handler(request):
         return httpx.Response(
             200,
             json={"url": str(request.url)},
         )
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx.MockTransport(request_handler)
 
     with Client(
         base_url="https://api.example.com",
@@ -157,16 +151,20 @@ def test_base_url():
     ) as client:
         response = client.get("/users")
 
-        assert response.json()["url"] == "https://api.example.com/users"
+        assert response.json()["url"] == (
+            "https://api.example.com/users"
+        )
+
+
 def test_async_client_base_url():
     async def run():
-        def handler(request):
+        def request_handler(request):
             return httpx.Response(
                 200,
                 json={"url": str(request.url)},
             )
 
-        transport = httpx.MockTransport(handler)
+        transport = httpx.MockTransport(request_handler)
 
         async with AsyncClient(
             base_url="https://api.example.com",
@@ -174,11 +172,15 @@ def test_async_client_base_url():
         ) as client:
             response = await client.get("/users")
 
-            assert response.json()["url"] == "https://api.example.com/users"
+            assert response.json()["url"] == (
+                "https://api.example.com/users"
+            )
 
     asyncio.run(run())
+
+
 def test_default_headers():
-    def handler(request):
+    def request_handler(request):
         return httpx.Response(
             200,
             json={
@@ -187,7 +189,7 @@ def test_default_headers():
             },
         )
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx.MockTransport(request_handler)
 
     with Client(
         headers={
@@ -202,8 +204,10 @@ def test_default_headers():
 
         assert result["user_agent"] == "XReq/0.1"
         assert result["authorization"] == "Bearer test-token"
+
+
 def test_request_headers_override_default_headers():
-    def handler(request):
+    def request_handler(request):
         return httpx.Response(
             200,
             json={
@@ -211,7 +215,7 @@ def test_request_headers_override_default_headers():
             },
         )
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx.MockTransport(request_handler)
 
     with Client(
         headers={"User-Agent": "XReq/0.1"},
@@ -223,8 +227,10 @@ def test_request_headers_override_default_headers():
         )
 
         assert response.json()["user_agent"] == "Custom-Agent/1.0"
+
+
 def test_default_params():
-    def handler(request):
+    def request_handler(request):
         return httpx.Response(
             200,
             json={
@@ -234,7 +240,7 @@ def test_default_params():
             },
         )
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx.MockTransport(request_handler)
 
     with Client(
         base_url="https://api.example.com",
@@ -252,9 +258,10 @@ def test_default_params():
         assert result["version"] == "1"
         assert result["page"] == "2"
 
+
 def test_async_client_default_params():
     async def run():
-        def handler(request):
+        def request_handler(request):
             return httpx.Response(
                 200,
                 json={
@@ -263,7 +270,7 @@ def test_async_client_default_params():
                 },
             )
 
-        transport = httpx.MockTransport(handler)
+        transport = httpx.MockTransport(request_handler)
 
         async with AsyncClient(
             base_url="https://api.example.com",
@@ -281,11 +288,13 @@ def test_async_client_default_params():
             assert result["page"] == "2"
 
     asyncio.run(run())
+
+
 def test_request_timeout_override():
-    def handler(request):
+    def request_handler(request):
         return httpx.Response(200, json={"success": True})
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx.MockTransport(request_handler)
 
     with Client(
         timeout=5.0,
@@ -298,12 +307,13 @@ def test_request_timeout_override():
 
         assert response.json()["success"] is True
 
+
 def test_async_request_timeout_override():
     async def run():
-        def handler(request):
+        def request_handler(request):
             return httpx.Response(200, json={"success": True})
 
-        transport = httpx.MockTransport(handler)
+        transport = httpx.MockTransport(request_handler)
 
         async with AsyncClient(
             timeout=5.0,
@@ -318,10 +328,12 @@ def test_async_request_timeout_override():
 
     asyncio.run(run())
 
+
 def run_slow_server():
     class SlowHandler(BaseHTTPRequestHandler):
         def do_GET(self):
             import time
+
             time.sleep(0.5)
 
             self.send_response(200)
@@ -341,6 +353,7 @@ def run_slow_server():
 
     return server
 
+
 def test_actual_timeout():
     server = run_slow_server()
     url = f"http://127.0.0.1:{server.server_address[1]}/slow"
@@ -352,6 +365,7 @@ def test_actual_timeout():
     finally:
         server.shutdown()
         server.server_close()
+
 
 def test_async_actual_timeout():
     async def run():
@@ -367,6 +381,7 @@ def test_async_actual_timeout():
             server.server_close()
 
     asyncio.run(run())
+
 
 def test_sync_client_constructor_cookies():
     def cookie_handler(request):
@@ -405,3 +420,175 @@ def test_async_client_constructor_cookies():
         assert "session=async-token" in response.json()["cookie"]
 
     asyncio.run(run())
+
+
+def test_sync_stream_bytes():
+    def stream_handler(request):
+        return httpx.Response(
+            200,
+            content=b"Hello Streaming",
+        )
+
+    transport = httpx.MockTransport(stream_handler)
+
+    with Client(transport=transport) as client:
+        with client.stream("GET", "https://example.com") as response:
+            assert response.status_code == 200
+            assert b"".join(response.iter_bytes()) == b"Hello Streaming"
+
+
+def test_sync_stream_text():
+    def stream_handler(request):
+        return httpx.Response(
+            200,
+            text="Hello XReq",
+        )
+
+    transport = httpx.MockTransport(stream_handler)
+
+    with Client(transport=transport) as client:
+        with client.stream("GET", "https://example.com") as response:
+            assert response.text == "Hello XReq"
+
+
+@pytest.mark.asyncio
+async def test_async_stream_bytes():
+    async def stream_handler(request):
+        return httpx.Response(
+            200,
+            content=b"Hello Async Streaming",
+        )
+
+    transport = httpx.MockTransport(stream_handler)
+
+    async with AsyncClient(transport=transport) as client:
+        async with client.stream("GET", "https://example.com") as response:
+            chunks = [
+                chunk async for chunk in response.aiter_bytes()
+            ]
+
+            assert b"".join(chunks) == b"Hello Async Streaming"
+
+
+@pytest.mark.asyncio
+async def test_async_stream_text():
+    async def stream_handler(request):
+        return httpx.Response(
+            200,
+            text="Hello Async XReq",
+        )
+
+    transport = httpx.MockTransport(stream_handler)
+
+    async with AsyncClient(transport=transport) as client:
+        async with client.stream("GET", "https://example.com") as response:
+            assert response.text == "Hello Async XReq"
+
+
+def test_sync_stream_lines():
+    def stream_handler(request):
+        return httpx.Response(
+            200,
+            content=b"line1\nline2\n",
+        )
+
+    transport = httpx.MockTransport(stream_handler)
+
+    with Client(transport=transport) as client:
+        with client.stream("GET", "https://example.com") as response:
+            assert list(response.iter_lines()) == ["line1", "line2"]
+
+
+def test_sync_stream_raw():
+    body = b"Hello Raw Streaming"
+
+    def stream_handler(request):
+        return httpx.Response(
+            200,
+            stream=httpx.ByteStream(body),
+        )
+
+    transport = httpx.MockTransport(stream_handler)
+
+    with Client(transport=transport) as client:
+        with client.stream("GET", "https://example.com") as response:
+            assert b"".join(response.iter_raw()) == body
+
+
+@pytest.mark.asyncio
+async def test_async_stream_lines():
+    async def stream_handler(request):
+        return httpx.Response(
+            200,
+            content=b"line1\nline2\n",
+        )
+
+    transport = httpx.MockTransport(stream_handler)
+
+    async with AsyncClient(transport=transport) as client:
+        async with client.stream("GET", "https://example.com") as response:
+            lines = [
+                line async for line in response.aiter_lines()
+            ]
+
+            assert lines == ["line1", "line2"]
+
+
+@pytest.mark.asyncio
+async def test_async_stream_raw():
+    body = b"Hello Async Raw Streaming"
+
+    class AsyncBodyStream(httpx.AsyncByteStream):
+        async def __aiter__(self):
+            yield body
+
+        async def aclose(self):
+            pass
+
+    async def stream_handler(request):
+        return httpx.Response(
+            200,
+            stream=AsyncBodyStream(),
+        )
+
+    transport = httpx.MockTransport(stream_handler)
+
+    async with AsyncClient(transport=transport) as client:
+        async with client.stream("GET", "https://example.com") as response:
+            chunks = [
+                chunk async for chunk in response.aiter_raw()
+            ]
+
+            assert b"".join(chunks) == body
+
+
+def test_sync_stream_preserves_caller_exception():
+    error = httpx.HTTPError("caller error")
+
+    transport = httpx.MockTransport(
+        lambda request: httpx.Response(200, content=b"test")
+    )
+
+    with Client(transport=transport) as client:
+        with pytest.raises(httpx.HTTPError) as exc_info:
+            with client.stream("GET", "https://example.com"):
+                raise error
+
+    assert exc_info.value is error
+
+
+@pytest.mark.asyncio
+async def test_async_stream_preserves_caller_exception():
+    error = httpx.HTTPError("caller error")
+
+    async def stream_handler(request):
+        return httpx.Response(200, content=b"test")
+
+    transport = httpx.MockTransport(stream_handler)
+
+    async with AsyncClient(transport=transport) as client:
+        with pytest.raises(httpx.HTTPError) as exc_info:
+            async with client.stream("GET", "https://example.com"):
+                raise error
+
+    assert exc_info.value is error

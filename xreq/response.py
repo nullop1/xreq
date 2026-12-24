@@ -6,7 +6,7 @@ from .exceptions import HTTPStatusError
 
 
 class Response:
-    """Simplified HTTP response with access to useful HTTPX response data."""
+    """A friendly wrapper around an HTTPX response."""
 
     def __init__(self, response):
         self._response = response
@@ -24,8 +24,24 @@ class Response:
         return self._response.is_success
 
     @property
+    def is_success(self):
+        return self._response.is_success
+
+    @property
     def is_error(self):
         return self._response.is_error
+
+    @property
+    def is_redirect(self):
+        return self._response.is_redirect
+
+    @property
+    def is_client_error(self):
+        return self._response.is_client_error
+
+    @property
+    def is_server_error(self):
+        return self._response.is_server_error
 
     @property
     def text(self):
@@ -38,6 +54,10 @@ class Response:
     @property
     def headers(self):
         return self._response.headers
+
+    @property
+    def cookies(self):
+        return self._response.cookies
 
     @property
     def url(self):
@@ -67,33 +87,47 @@ class Response:
     def links(self):
         return self._response.links
 
-    @property
-    def cookies(self):
-        return self._response.cookies
-    @property
-    def is_success(self):
-        return 200 <= self.status_code < 300
-
-    @property
-    def is_redirect(self):
-        return 300 <= self.status_code < 400
-
-    @property
-    def is_client_error(self):
-        return 400 <= self.status_code < 500
-
-    @property
-    def is_server_error(self):
-        return 500 <= self.status_code < 600
     def json(self, **kwargs):
         return self._response.json(**kwargs)
+
+    def iter_bytes(self, chunk_size=None):
+        return self._response.iter_bytes(chunk_size=chunk_size)
+
+    def iter_text(self, chunk_size=None):
+        return self._response.iter_text(chunk_size=chunk_size)
+
+    def iter_lines(self):
+        return self._response.iter_lines()
+
+    def iter_raw(self, chunk_size=None):
+        return self._response.iter_raw(chunk_size=chunk_size)
+
+    async def aiter_bytes(self, chunk_size=None):
+        async for chunk in self._response.aiter_bytes(chunk_size=chunk_size):
+            yield chunk
+
+    async def aiter_text(self, chunk_size=None):
+        async for chunk in self._response.aiter_text(chunk_size=chunk_size):
+            yield chunk
+
+    async def aiter_lines(self):
+        async for line in self._response.aiter_lines():
+            yield line
+
+    async def aiter_raw(self, chunk_size=None):
+        async for chunk in self._response.aiter_raw(chunk_size=chunk_size):
+            yield chunk
 
     def raise_for_status(self):
         try:
             self._response.raise_for_status()
         except httpx.HTTPStatusError as exc:
-            raise HTTPStatusError(str(exc), response=self) from exc
+            raise HTTPStatusError(
+                str(exc),
+                response=self,
+            ) from exc
+
         return self
 
     def __repr__(self):
-        return f"<XReq Response [{self.status}]>"
+        return f"<Response [{self.status_code}]>"

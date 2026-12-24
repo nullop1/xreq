@@ -1,11 +1,13 @@
 """Asynchronous XReq client."""
 
 from contextlib import asynccontextmanager
+import sys
 
 import httpx
 
 from .client import _wrap_error
 from .response import Response
+
 
 class AsyncClient:
     """Reusable asynchronous HTTP client."""
@@ -42,11 +44,17 @@ class AsyncClient:
 
     @asynccontextmanager
     async def stream(self, method, url, **kwargs):
+        manager = self._client.stream(method, url, **kwargs)
+
         try:
-            async with self._client.stream(method, url, **kwargs) as response:
-                yield Response(response)
+            response = await manager.__aenter__()
         except httpx.HTTPError as exc:
             raise _wrap_error(exc) from exc
+
+        try:
+            yield Response(response)
+        finally:
+            await manager.__aexit__(*sys.exc_info())
 
     async def get(self, url, **kwargs):
         return await self.request("GET", url, **kwargs)

@@ -1,18 +1,23 @@
 """Synchronous XReq client."""
 
 from contextlib import contextmanager
+import sys
 
 import httpx
 
 from .exceptions import RequestError, Timeout, TooManyRedirects
 from .response import Response
 
+
 def _wrap_error(exc):
     if isinstance(exc, httpx.TimeoutException):
         return Timeout(str(exc))
+
     if isinstance(exc, httpx.TooManyRedirects):
         return TooManyRedirects(str(exc))
+
     return RequestError(str(exc))
+
 
 class Client:
     """Reusable synchronous HTTP client."""
@@ -49,11 +54,17 @@ class Client:
 
     @contextmanager
     def stream(self, method, url, **kwargs):
+        manager = self._client.stream(method, url, **kwargs)
+
         try:
-            with self._client.stream(method, url, **kwargs) as response:
-                yield Response(response)
+            response = manager.__enter__()
         except httpx.HTTPError as exc:
             raise _wrap_error(exc) from exc
+
+        try:
+            yield Response(response)
+        finally:
+            manager.__exit__(*sys.exc_info())
 
     def get(self, url, **kwargs):
         return self.request("GET", url, **kwargs)
@@ -85,28 +96,37 @@ class Client:
     def __exit__(self, exc_type, exc_value, traceback):
         self.close()
 
+
 _default_client = Client()
+
 
 def request(method, url, **kwargs):
     return _default_client.request(method, url, **kwargs)
 
+
 def get(url, **kwargs):
     return request("GET", url, **kwargs)
+
 
 def post(url, **kwargs):
     return request("POST", url, **kwargs)
 
+
 def put(url, **kwargs):
     return request("PUT", url, **kwargs)
+
 
 def patch(url, **kwargs):
     return request("PATCH", url, **kwargs)
 
+
 def delete(url, **kwargs):
     return request("DELETE", url, **kwargs)
 
+
 def head(url, **kwargs):
     return request("HEAD", url, **kwargs)
+
 
 def options(url, **kwargs):
     return request("OPTIONS", url, **kwargs)
