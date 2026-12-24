@@ -1,21 +1,44 @@
-"""XReq: a small, friendly HTTP client powered by httpx."""
+"""XReq: a small, friendly HTTP client powered by HTTPX."""
 
-from .client import Client, get, post, put, patch, delete, head, options, request
+from .client import (
+    Client,
+    delete,
+    get,
+    head,
+    options,
+    patch,
+    post,
+    put,
+    request,
+)
 from .async_client import AsyncClient
 from .response import Response
 from .exceptions import (
-    XReqError,
-    RequestError,
     HTTPStatusError,
+    RequestError,
     Timeout,
     TooManyRedirects,
+    XReqError,
 )
 
-__version__ = "0.1.0"
-cookies=None,
+__version__ = "0.1.1"
+
 __all__ = [
-    "Client", "AsyncClient", "Response",
-    "get", "post", "put", "patch", "delete", "head", "options", "request",
-    "XReqError", "RequestError", "HTTPStatusError", "Timeout",
-    "TooManyRedirects", "__version__",
+    "Client",
+    "AsyncClient",
+    "Response",
+    "get",
+    "post",
+    "put",
+    "patch",
+    "delete",
+    "head",
+    "options",
+    "request",
+    "XReqError",
+    "RequestError",
+    "HTTPStatusError",
+    "Timeout",
+    "TooManyRedirects",
+    "__version__",
 ]
