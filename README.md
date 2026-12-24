@@ -1,30 +1,20 @@
-
 # XReq
 
-A small, friendly HTTP client for Python, powered by [httpx](https://www.python-httpx.org/).
+**A small, friendly HTTP client for Python, powered by HTTPX.**
 
-> XReq is an early development release (0.1.0). APIs may change before 1.0.
-
-## Features
-
-- Simple and clean API
-- Synchronous and asynchronous clients
-- All common HTTP methods
-- Reusable clients
-- Default headers, cookies and query parameters
-- Custom timeouts and transports
-- Response inspection
-- Synchronous and asynchronous streaming
-- Friendly exception hierarchy
-- Powered by HTTPX
+XReq is a lightweight HTTP client library designed to make HTTP requests simple and convenient. It provides both synchronous and asynchronous clients with a clean API.
 
 ## Installation
 
+Install XReq using pip:
+
 ```bash
-pip install xreq
+pip install xreq-client
 ```
 
 ## Quick Start
+
+Making your first request:
 
 ```python
 import xreq
@@ -32,87 +22,77 @@ import xreq
 response = xreq.get("https://httpbin.org/get")
 
 print(response.status)
+print(response.json())
 print(response.ok)
-print(response.json())
-```
-
-## Sending JSON
-
-```python
-response = xreq.post(
-    "https://httpbin.org/post",
-    json={"name": "Ducky"},
-)
-
-print(response.json())
 ```
 
 ## HTTP Methods
 
+XReq supports all common HTTP methods:
+
 ```python
-xreq.get(url)
-xreq.post(url)
-xreq.put(url)
-xreq.patch(url)
-xreq.delete(url)
-xreq.head(url)
-xreq.options(url)
+import xreq
+
+# GET
+response = xreq.get("https://httpbin.org/get")
+
+# POST
+response = xreq.post(
+    "https://httpbin.org/post",
+    json={"name": "XReq"}
+)
+
+# PUT
+response = xreq.put(
+    "https://httpbin.org/put",
+    json={"name": "Updated"}
+)
+
+# PATCH
+response = xreq.patch(
+    "https://httpbin.org/patch",
+    json={"name": "Changed"}
+)
+
+# DELETE
+response = xreq.delete("https://httpbin.org/delete")
+
+# HEAD
+response = xreq.head("https://httpbin.org/get")
+
+# OPTIONS
+response = xreq.options("https://httpbin.org/get")
 ```
 
-All methods accept additional request arguments supported by HTTPX.
+## Using a Client
 
-## Reusable Client
+Use `Client` when you want to reuse configuration across multiple requests.
 
 ```python
 import xreq
 
 with xreq.Client(
-    timeout=15,
-    headers={"User-Agent": "MyApp/1.0"},
+    base_url="https://httpbin.org",
+    timeout=10
 ) as client:
-    response = client.get("https://httpbin.org/get")
-    print(response.status)
+    response = client.get("/get")
+    print(response.json())
 ```
 
-Reusable clients keep connections alive between requests.
+You can configure the client with options such as:
 
-## Async Client
+- `timeout`
+- `headers`
+- `follow_redirects`
+- `verify`
+- `base_url`
+- `cookies`
+- `transport`
+- `params`
 
-```python
-import asyncio
-import xreq
+## Async Requests
 
-async def main():
-    async with xreq.AsyncClient(timeout=10) as client:
-        response = await client.get(
-            "https://httpbin.org/get"
-        )
-
-        print(response.json())
-
-asyncio.run(main())
-```
-
-## Streaming
-
-For large responses, use streaming instead of loading the
-entire response into memory.
-
-### Synchronous Streaming
-
-```python
-import xreq
-
-with xreq.Client() as client:
-    with client.stream(
-        "GET",
-        "https://httpbin.org/stream/10",
-    ) as response:
-        for chunk in response.iter_bytes():
-            print(chunk)
-```
-
-### Asynchronous Streaming
+XReq also supports asynchronous HTTP requests through `AsyncClient`.
 
 ```python
 import asyncio
@@ -120,73 +100,64 @@ import xreq
 
 async def main():
     async with xreq.AsyncClient() as client:
-        async with client.stream(
-            "GET",
-            "https://httpbin.org/stream/10",
-        ) as response:
-            async for chunk in response.aiter_bytes():
-                print(chunk)
+        response = await client.get(
+            "https://httpbin.org/get"
+        )
+
+        print(response.status)
+        print(response.json())
 
 asyncio.run(main())
 ```
 
-Streaming responses should be consumed inside their context
-manager so their connections are properly closed.
-
 ## Response
 
-XReq provides a simplified response object.
+XReq wraps HTTPX responses in its own `Response` class.
 
-### Properties
+Available response properties include:
 
-- `status`
-- `status_code`
-- `ok`
-- `is_success`
-- `is_error`
-- `is_redirect`
-- `is_client_error`
-- `is_server_error`
-- `reason_phrase`
-- `text`
-- `content`
-- `headers`
-- `url`
-- `encoding`
-- `elapsed`
-- `request`
-- `history`
-- `links`
-- `cookies`
+| Property | Description |
+|---|---|
+| `status` | HTTP status code |
+| `status_code` | HTTP status code |
+| `ok` | Whether the response is successful |
+| `is_success` | Whether the status is successful |
+| `is_error` | Whether the status indicates an error |
+| `is_redirect` | Whether the response is a redirect |
+| `is_client_error` | Whether the status is a 4xx error |
+| `is_server_error` | Whether the status is a 5xx error |
+| `text` | Response body as text |
+| `content` | Response body as bytes |
+| `headers` | Response headers |
+| `url` | Response URL |
+| `encoding` | Response text encoding |
+| `elapsed` | Time taken for the request |
+| `reason_phrase` | HTTP reason phrase |
+| `request` | Associated request |
+| `history` | Previous redirect responses |
+| `links` | Parsed response links |
+| `cookies` | Response cookies |
 
-### Methods
+Example:
 
-- `json()`
-- `raise_for_status()`
-- `iter_bytes()`
-- `iter_text()`
-- `iter_lines()`
-- `iter_raw()`
-- `aiter_bytes()`
-- `aiter_text()`
-- `aiter_lines()`
-- `aiter_raw()`
-- `close()`
-- `aclose()`
+```python
+response = xreq.get("https://httpbin.org/get")
 
-Note: Streaming methods are intended for streaming responses.
-Reading `content`, `text` or `json()` before consuming a
-streaming response may raise an error.
+print(response.status)
+print(response.headers)
+print(response.text)
+print(response.json())
+```
 
-## Exceptions
+## Error Handling
 
-XReq provides its own exception hierarchy:
+XReq provides custom exceptions:
 
-- `XReqError`: Base exception
-- `RequestError`: Network or request-related error
-- `Timeout`: Request timeout
-- `TooManyRedirects`: Too many redirects
-- `HTTPStatusError`: Unsuccessful HTTP response
+- `XReqError`
+- `RequestError`
+- `HTTPStatusError`
+- `Timeout`
+- `TooManyRedirects`
 
 Example:
 
@@ -194,31 +165,60 @@ Example:
 import xreq
 
 try:
-    response = xreq.get("https://httpbin.org/status/404")
-    response.raise_for_status()
-
-except xreq.HTTPStatusError as error:
-    print(error)
-    print(error.response.status)
-
+    response = xreq.get(
+        "https://httpbin.org/delay/15",
+        timeout=2
+    )
+except xreq.Timeout:
+    print("The request timed out.")
 except xreq.RequestError as error:
-    print("Request failed:", error)
+    print(f"Request failed: {error}")
 ```
 
-## Development
+You can also check HTTP status codes:
 
-Clone the repository and install development dependencies:
+```python
+response = xreq.get("https://httpbin.org/status/404")
 
-```bash
-python -m pip install -e ".[test]"
+response.raise_for_status()
 ```
 
-Run the test suite:
+## Streaming
 
-```bash
-python -m pytest -v
+XReq supports synchronous streaming:
+
+```python
+import xreq
+
+with xreq.Client() as client:
+    with client.stream(
+        "GET",
+        "https://httpbin.org/stream/5"
+    ) as response:
+        for line in response.iter_lines():
+            print(line)
 ```
+
+Available synchronous streaming methods:
+
+- `iter_bytes()`
+- `iter_text()`
+- `iter_lines()`
+- `iter_raw()`
+
+Asynchronous streaming methods are also available on `Response`:
+
+- `aiter_bytes()`
+- `aiter_text()`
+- `aiter_lines()`
+- `aiter_raw()`
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+XReq is licensed under the MIT License.
+
+## Links
+
+- **PyPI:** https://pypi.org/project/xreq-client/
+- **GitHub:** https://github.com/nullop1/xreq
+- **Documentation:** https://null.heavenmarket.ir/docs/xreq/

@@ -3,8 +3,8 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "xreq"
-version = "0.1.0"
+name = "xreq-client"
+version = "0.1.1"
 description = "A small, friendly HTTP client powered by httpx"
 readme = "README.md"
 requires-python = ">=3.9"
