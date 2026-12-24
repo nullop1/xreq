@@ -1,10 +1,12 @@
 """A small wrapper around httpx.Response."""
 
-from .exceptions import HTTPStatusError
 import httpx
 
+from .exceptions import HTTPStatusError
+
+
 class Response:
-    """Simplified HTTP response with access to the underlying httpx response."""
+    """Simplified HTTP response with access to useful HTTPX response data."""
 
     def __init__(self, response):
         self._response = response
@@ -20,6 +22,10 @@ class Response:
     @property
     def ok(self):
         return self._response.is_success
+
+    @property
+    def is_error(self):
+        return self._response.is_error
 
     @property
     def text(self):
@@ -44,24 +50,23 @@ class Response:
     @property
     def elapsed(self):
         return self._response.elapsed
-    @property
-    def is_error(self):
-        return self._response.is_error
+
     @property
     def reason_phrase(self):
         return self._response.reason_phrase
+
     @property
     def request(self):
         return self._response.request
+
     @property
     def history(self):
-        return [
-        Response(response)
-        for response in self._response.history
-    ]
+        return [Response(response) for response in self._response.history]
+
     @property
     def links(self):
         return self._response.links
+
     def json(self, **kwargs):
         return self._response.json(**kwargs)
 
@@ -70,7 +75,7 @@ class Response:
             self._response.raise_for_status()
         except httpx.HTTPStatusError as exc:
             raise HTTPStatusError(str(exc), response=self) from exc
-
         return self
+
     def __repr__(self):
         return f"<XReq Response [{self.status}]>"
